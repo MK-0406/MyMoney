@@ -22,9 +22,14 @@ class _CreateRecordPageState extends State<CreateRecordPage> {
   late String accountSelected;
   late String accountIdSelected;
   late String accountImageBase64;
-  late String categorySelected;
-  late String categoryIdSelected;
-  late String categoryImageBase64;
+
+  late String categoryIncomeSelected = '';
+  late String categoryIncomeIdSelected = '';
+  late String categoryIncomeImageBase64 = '';
+
+  late String categoryExpenseSelected = '';
+  late String categoryExpenseIdSelected = '';
+  late String categoryExpenseImageBase64 = '';
 
   String toAccountSelected = '';
   String toAccountIdSelected = '';
@@ -46,9 +51,16 @@ class _CreateRecordPageState extends State<CreateRecordPage> {
       accountSelected = widget.initialData!['account'] ?? '';
       accountIdSelected = widget.initialData!['accountId'] ?? '';
       accountImageBase64 = widget.initialData!['accountImage'] ?? '';
-      categorySelected = widget.initialData!['category'] ?? '';
-      categoryIdSelected = widget.initialData!['categoryId'] ?? '';
-      categoryImageBase64 = widget.initialData!['categoryImage'] ?? '';
+
+      if (recordType == 'income') {
+        categoryIncomeSelected = widget.initialData!['category'] ?? '';
+        categoryIncomeIdSelected = widget.initialData!['categoryId'] ?? '';
+        categoryIncomeImageBase64 = widget.initialData!['categoryImage'] ?? '';
+      } else if (recordType == 'expense') {
+        categoryExpenseSelected = widget.initialData!['category'] ?? '';
+        categoryExpenseIdSelected = widget.initialData!['categoryId'] ?? '';
+        categoryExpenseImageBase64 = widget.initialData!['categoryImage'] ?? '';
+      }
 
       toAccountSelected = widget.initialData!['toAccount'] ?? '';
       toAccountIdSelected = widget.initialData!['toAccountId'] ?? '';
@@ -64,9 +76,12 @@ class _CreateRecordPageState extends State<CreateRecordPage> {
       accountSelected = '';
       accountIdSelected = '';
       accountImageBase64 = '';
-      categorySelected = '';
-      categoryIdSelected = '';
-      categoryImageBase64 = '';
+      categoryIncomeSelected = '';
+      categoryIncomeIdSelected = '';
+      categoryIncomeImageBase64 = '';
+      categoryExpenseSelected = '';
+      categoryExpenseIdSelected = '';
+      categoryExpenseImageBase64 = '';
       dateSelected = DateTime.now();
       formattedDate = DateFormat('EEE, dd MMM yyyy').format(dateSelected);
       amount = 0;
@@ -132,9 +147,15 @@ class _CreateRecordPageState extends State<CreateRecordPage> {
             style: const TextStyle(fontWeight: FontWeight.w600)),
         onTap: () {
           setState(() {
-            categorySelected = category['name'] ?? 'Unknown';
-            categoryIdSelected = id;
-            categoryImageBase64 = category['imageBase64'];
+            if (recordType == 'income') {
+              categoryIncomeSelected = category['name'] ?? 'Unknown';
+              categoryIncomeIdSelected = id;
+              categoryIncomeImageBase64 = category['imageBase64'];
+            } else if (recordType == 'expense') {
+              categoryExpenseSelected = category['name'] ?? 'Unknown';
+              categoryExpenseIdSelected = id;
+              categoryExpenseImageBase64 = category['imageBase64'];
+            }
           });
           Navigator.pop(context);
         },
@@ -328,7 +349,7 @@ class _CreateRecordPageState extends State<CreateRecordPage> {
                     content: Text("Cannot transfer to the same account")));
                 return;
               }
-              if (categoryIdSelected.isEmpty) {
+              if ((recordType == 'income' && categoryIncomeIdSelected.isEmpty) || (recordType == 'expense' && categoryExpenseIdSelected.isEmpty)) {
                 ScaffoldMessenger.of(context).showSnackBar(const SnackBar(
                     content: Text("Select category")));
                 return;
@@ -402,8 +423,8 @@ class _CreateRecordPageState extends State<CreateRecordPage> {
                 'accountId': accountIdSelected,
                 'accountImage': accountImageBase64,
                 'category':
-                    recordType == 'transfer' ? "Transfer" : categorySelected,
-                'categoryId': categoryIdSelected,
+                    recordType == 'transfer' ? "Transfer" : recordType == 'income' ? categoryIncomeSelected : categoryExpenseSelected,
+                'categoryId': recordType == 'income' ? categoryIncomeIdSelected : categoryExpenseIdSelected,
                 'amount': amount,
                 'date': dateSelected,
                 'dateStr': formattedDate,
@@ -564,10 +585,10 @@ class _CreateRecordPageState extends State<CreateRecordPage> {
                     recordType == 'transfer' ? "To Account" : "Category",
                     recordType == 'transfer'
                         ? toAccountSelected
-                        : categorySelected,
+                        : recordType == 'income' ? categoryIncomeSelected : categoryExpenseSelected,
                     recordType == 'transfer'
                         ? toAccountImageBase64
-                        : categoryImageBase64,
+                        : recordType == 'income' ? categoryIncomeImageBase64 : categoryExpenseImageBase64,
                     recordType == 'transfer'
                         ? Icons.account_balance_wallet_outlined
                         : Icons.category, () {
@@ -674,7 +695,9 @@ class _CreateRecordPageState extends State<CreateRecordPage> {
     bool isSelected = recordType == type;
     return Expanded(
         child: GestureDetector(
-            onTap: () => setState(() => recordType = type),
+            onTap: () => setState(() {
+              recordType = type;
+            }),
             child: Container(
                 padding: const EdgeInsets.symmetric(vertical: 10),
                 decoration: BoxDecoration(
