@@ -454,7 +454,7 @@ class _CategoriesPageState extends State<CategoriesPage> with SingleTickerProvid
       children: [
         Text(label, style: TextStyle(fontSize: 10, color: color.withValues(alpha: 0.7), fontWeight: FontWeight.bold, letterSpacing: 0.5)),
         const SizedBox(height: 4),
-        Text("RM ${amount.toStringAsFixed(2)}", style: TextStyle(fontWeight: FontWeight.bold, color: color, fontSize: 15)),
+        Text("RM ${amount.toStringAsFixed(2)}", style: TextStyle(fontWeight: FontWeight.bold, color: color, fontSize: 13)),
       ],
     );
   }
