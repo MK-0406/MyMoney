@@ -13,6 +13,17 @@ class SuperCategoriesPage extends StatefulWidget {
 
 class _SuperCategoriesPageState extends State<SuperCategoriesPage> {
   final user = FirebaseAuth.instance.currentUser;
+  final Map<String, ExpansibleController> _tileControllers = {};
+
+  ExpansibleController _getController(String id) {
+    return _tileControllers.putIfAbsent(id, () => ExpansibleController());
+  }
+
+  @override
+  void dispose() {
+    _tileControllers.clear();
+    super.dispose();
+  }
 
   @override
   Widget build(BuildContext context) {
@@ -214,6 +225,8 @@ class _SuperCategoriesPageState extends State<SuperCategoriesPage> {
                                 else groupTotal += amt;
                               }
 
+                              final tileController = _getController(groupDoc.id);
+
                               return Container(
                                 margin: const EdgeInsets.only(bottom: 16),
                                 decoration: BoxDecoration(
@@ -224,6 +237,7 @@ class _SuperCategoriesPageState extends State<SuperCategoriesPage> {
                                 child: Theme(
                                   data: Theme.of(context).copyWith(dividerColor: Colors.transparent),
                                   child: ExpansionTile(
+                                    controller: tileController,
                                     leading: groupData['imageBase64'] != null
                                         ? CircleAvatar(
                                             radius: 20,
@@ -245,30 +259,12 @@ class _SuperCategoriesPageState extends State<SuperCategoriesPage> {
                                       ),
                                     ),
                                     children: [
-                                      if (recordsInGroup.isNotEmpty)
-                                        ...recordsInGroup.map((doc) {
-                                          final r = doc.data() as Map<String, dynamic>;
-                                          return ListTile(
-                                            dense: true,
-                                            title: Text(categoryIdToName[r['categoryId']] ?? '', style: const TextStyle(fontWeight: FontWeight.w600)),
-                                            subtitle: Text(r['dateStr'] ?? ''),
-                                            trailing: Text(
-                                                "RM ${(r['amount'] ?? 0).toStringAsFixed(2)}",
-                                                style: TextStyle(color: r['type'] == 'expense' ? Colors.red : Colors.green)
-                                            ),
-                                          );
-                                        }).toList()
-                                      else
-                                        const Padding(
-                                          padding: EdgeInsets.all(20.0),
-                                          child: Text("No records found in this group", style: TextStyle(color: Colors.grey, fontSize: 12)),
-                                        ),
-                                      const Divider(indent: 16, endIndent: 16),
                                       Row(
                                         mainAxisAlignment: MainAxisAlignment.spaceEvenly,
                                         children: [
                                           TextButton.icon(
                                             onPressed: () {
+                                              if (tileController.isExpanded) tileController.collapse();
                                               Navigator.push(
                                                 context,
                                                 MaterialPageRoute(
@@ -283,12 +279,38 @@ class _SuperCategoriesPageState extends State<SuperCategoriesPage> {
                                             label: const Text("Edit Details", style: TextStyle(color: Colors.deepPurple, fontSize: 12, fontWeight: FontWeight.bold)),
                                           ),
                                           TextButton.icon(
-                                            onPressed: () => _deleteGroup(groupDoc.id),
+                                            onPressed: () {
+                                              if (tileController.isExpanded) tileController.collapse();
+                                              _deleteGroup(groupDoc.id);
+                                            },
                                             icon: const Icon(Icons.delete_outline_rounded, size: 16, color: Colors.red),
                                             label: const Text("Delete Group", style: TextStyle(color: Colors.red, fontSize: 12, fontWeight: FontWeight.bold)),
                                           ),
                                         ],
                                       ),
+                                      const Divider(indent: 16, endIndent: 16),
+                                      if (recordsInGroup.isNotEmpty)
+                                        ...recordsInGroup.map((doc) {
+                                          final r = doc.data() as Map<String, dynamic>;
+                                          final catName = categoryIdToName[r['categoryId']] ?? r['category'] ?? '';
+                                          return ListTile(
+                                            dense: true,
+                                            onTap: () {
+                                              if (tileController.isExpanded) tileController.collapse();
+                                            },
+                                            title: Text(catName, style: const TextStyle(fontWeight: FontWeight.w600)),
+                                            subtitle: Text(r['dateStr'] ?? ''),
+                                            trailing: Text(
+                                                "RM ${(r['amount'] ?? 0).toStringAsFixed(2)}",
+                                                style: TextStyle(color: r['type'] == 'expense' ? Colors.red : Colors.green)
+                                            ),
+                                          );
+                                        }).toList()
+                                      else
+                                        const Padding(
+                                          padding: EdgeInsets.all(20.0),
+                                          child: Text("No records found in this group", style: TextStyle(color: Colors.grey, fontSize: 12)),
+                                        ),
                                       const SizedBox(height: 8),
                                     ],
                                   ),
